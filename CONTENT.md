@@ -57,38 +57,34 @@ One file per unit. Each file is exactly:
 
 ## Songs: `data/songs.js`
 
-Original lyrics only (never real songs: they're copyrighted). The music is made in the browser by
-`js/music.js` from `style`, `bpm` and `chords`, so there are no audio files.
+Original lyrics only (never real songs: they're copyrighted). Every song is really sung: a recording made with the
+ElevenLabs Music API by `tools/songs.mjs`.
 
 ```js
-{ id: 'slow-tide', style: 'calm',        // calm | samba | salsa
-  emoji: '🌊', title: 'Slow Tide', by: 'Marea',   // a made-up band
-  bpm: 68,                                // calm ~65-75, samba and salsa ~85-95 (each line lasts 2 bars)
-  key: 'D', chords: ['Dmaj7', 'Bm7', 'Gmaj7', 'A7sus4'],   // one chord per bar, looped
+{ id: 'sunday-rain', style: 'bossa',      // pop | calm | samba | salsa | bossa
+  emoji: '🌧️', title: 'Sunday Rain', by: 'Café Lua',     // a made-up band
+  level: 'B2', audio: 'audio/songs/sunday-rain.mp3',     // always audio/songs/<id>.mp3
+  sound: ['bossa nova', 'soft nylon-string guitar', '…'], // 4+ styles for the music model; never name a real artist
+  avoid: ['American accent'],             // optional: more styles the music model should stay away from
+  lineSec: 5.4,                           // seconds per sung line (pop ~3.6, salsa and samba ~4.8, bossa ~5.4, calm ~5.8)
   intro: 'One or two sentences: what the song is about and what to listen for.',
-  parts: [{ part: 'Verse 1', lines: ['…', '…'] }, { part: 'Chorus', lines: [] }],   // 12+ lines in all, ≤16 words each
+  parts: [{ part: 'Verse 1', lines: ['…', '…'] }, { part: 'Chorus', lines: [] }],   // 12+ lines in all, ≤16 words each,
+                                          // ≤30 lines and ≤200 characters per part
   words: [{ w: 'take stock', in: 'taking stock', def: '…', es: 'hacer balance' }],  // 5+; `in` is the exact text in the lyrics
   notes: [{ h: 'Inversion', t: 'The grammar point, with the line from the song.' }]   // 2+
 }
 ```
 
-**Sung songs** (salsa and bossa nova, B2, built around new words) have a real recording instead.
-Leave out `bpm`, `key` and `chords` and add:
-
-```js
-{ id: 'sunday-rain', style: 'bossa',      // salsa | bossa
-  level: 'B2', audio: 'audio/songs/sunday-rain.mp3',     // always audio/songs/<id>.mp3
-  sound: ['bossa nova', 'soft nylon-string guitar', '…'], // 4+ styles for the music model; never name a real artist
-  lineSec: 5.4,                           // seconds per sung line (salsa ~4.6-4.8, bossa ~5.4)
-  /* emoji, title, by, intro, parts, words, notes as above; ≤30 lines and ≤200 characters per part */ }
-```
+A part can also have `style` (a list of styles just for that part, such as `['double-time energy']`) and `sing`: the
+lines as the singer is given them, one for each line, when the lyrics on screen would be misread. The alphabet song
+uses it so a lone letter is sung by its name: “E rhymes with me” is sung from “Ee rhymes with me”.
 
 Then run `node tools/songs.mjs`. It reads `ELEVENLABS_API_KEY` from `.env` (never committed), makes the mp3 with the
 ElevenLabs Music API from `sound` and the lyrics (an 8-second intro, then each part for `lines × lineSec`), and times
 every line with ElevenLabs forced alignment into `data/song-times.js`. Until a song is timed, the player estimates the
-timings from those section lengths. `--force <id>` makes a new take; `--align <id>` only redoes the timings.
+timings from those section lengths. `--force <id>` makes a new take; `--align <id>` only redoes the timings;
+`--hear <id>` writes down what the singer actually sings (speech to text), to check the take.
 
-Chord types: major, `m`, `7`, `maj7`, `m7`, `6`, `m6`, `9`, `m9`, `add9`, `sus4`, `7sus4`, `m7b5`, `dim`.
 The song quiz (`#/game/songs/<id>`) blanks each word's `in` out of its line, so keep every `in` distinct.
 
 ## B2 word list: `data/wordlist.js`

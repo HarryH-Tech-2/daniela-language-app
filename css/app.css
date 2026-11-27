@@ -732,6 +732,7 @@ textarea { resize: vertical; line-height: 1.5; font-size: 17px; }
 .song-card.song-calm { background: linear-gradient(135deg, #2b2a6b, #4a6fa5); }
 .song-card.song-samba { background: linear-gradient(135deg, #0b8a5a, #d9a400); }
 .song-card.song-salsa { background: linear-gradient(135deg, #8a1240, #ff6b3d); }
+.song-card.song-pop { background: linear-gradient(135deg, #4b1fa8, #ff4f9a); }
 .song-card-i { font-size: 30px; }
 .song-card-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .song-card-n { font-family: var(--display); font-size: 20px; font-weight: 800; }

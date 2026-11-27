@@ -60,14 +60,14 @@
     });
   }
 
-  // 3 words a day: a notification at 9:00, 14:00 and 19:00 with one of today's words
+  // 3 words a day: a notification at 9:00, 14:00 and 19:00 showing all of today's words
   // (js/daily.js). Uses the same push subscription as the scroll reminders, but needs no
   // Shortcuts: the server knows the time.
   var TIMES = { early: ['08:00', '13:00', '18:00'], usual: ['09:00', '14:00', '19:00'], late: ['10:00', '15:00', '21:00'] };
   APP.dailyRemindCard = function () {
     var card = el('section', 'card nudge-card');
     card.appendChild(el('h2', '', '📅 3 words a day'));
-    card.appendChild(el('p', '', 'Three notifications a day, each with one of today’s 3 words, what it means in Spanish, how to say it and an example, all in the notification itself. The quiz on them is on the home page.'));
+    card.appendChild(el('p', '', 'Three notifications a day, each showing all of today’s 3 words in the notification itself: the Spanish, how to say each one and what it means, plus an example. The quiz on them is on the home page.'));
     var body = el('div');
     card.appendChild(body);
     draw();

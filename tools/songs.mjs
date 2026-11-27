@@ -3,6 +3,11 @@
 //   node tools/songs.mjs                  make any song in data/songs.js with `audio` whose mp3 is missing
 //   node tools/songs.mjs --force <id>     make that song again (a new take)
 //   node tools/songs.mjs --align <id>     only redo the line timings for that song
+//   node tools/songs.mjs --hear <id>      write down what the singer sings (speech to text), to
+//                                         check every word, or every letter, came out right
+//
+// A part's `sing` lines (if any) are what the singer is given and what gets timed; its `style`
+// replaces the usual styles for that part. A song's `avoid` adds to the styles to stay away from.
 //
 // Needs ELEVENLABS_API_KEY in .env (a paid plan: the Music API isn't on the free one).
 // Writes audio/songs/<id>.mp3 and data/song-times.js.
@@ -30,6 +35,7 @@ const TIMES = fs.existsSync(timesFile) ? load('data/song-times.js').SONG_TIMES |
 const args = process.argv.slice(2);
 const force = args[0] === '--force' ? args[1] : null;
 const alignOnly = args[0] === '--align' ? args[1] : null;
+const hearOnly = args[0] === '--hear' ? args[1] : null;
 
 const INTRO_MS = 8000, OUTRO_MS = 8000;
 const LOCAL = {
@@ -43,15 +49,15 @@ function plan(song) {
   const sections = [{ section_name: 'Intro', positive_local_styles: ['instrumental intro', 'no vocals'], negative_local_styles: ['vocals'], duration_ms: INTRO_MS, lines: [] }];
   song.parts.forEach((p) => sections.push({
     section_name: p.part,
-    positive_local_styles: LOCAL[p.part] || [],
+    positive_local_styles: p.style || LOCAL[p.part] || [],
     negative_local_styles: [],
     duration_ms: Math.max(3000, Math.round(p.lines.length * song.lineSec * 1000)),
-    lines: p.lines
+    lines: p.sing || p.lines
   }));
   sections.push({ section_name: 'Outro', positive_local_styles: ['instrumental outro', 'gentle fade out', 'no vocals'], negative_local_styles: ['vocals'], duration_ms: OUTRO_MS, lines: [] });
   return {
     positive_global_styles: song.sound,
-    negative_global_styles: ['rap', 'spoken word', 'autotune', 'heavy distortion', 'electronic dance music', 'mumbled lyrics', 'Spanish lyrics'],
+    negative_global_styles: ['rap', 'spoken word', 'autotune', 'heavy distortion', 'electronic dance music', 'mumbled lyrics', 'Spanish lyrics', ...(song.avoid || [])],
     sections
   };
 }
@@ -77,7 +83,7 @@ const norm = (w) => w.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]/g,
 
 async function align(song, dur) {
   console.log(`⏱  timing ${song.id}…`);
-  const lines = song.parts.flatMap((p) => p.lines);
+  const lines = song.parts.flatMap((p) => p.sing || p.lines);
   const form = new FormData();
   form.append('file', new Blob([fs.readFileSync(path.join(root, song.audio))], { type: 'audio/mpeg' }), song.id + '.mp3');
   form.append('text', lines.join('\n'));
@@ -104,6 +110,18 @@ async function align(song, dur) {
   console.log(`  ${out.length} lines, first at ${out[0][0]} s, last ends ${out.at(-1)[1]} s, loss ${json.loss.toFixed(3)}`);
 }
 
+async function hear(song) {
+  const form = new FormData();
+  form.append('file', new Blob([fs.readFileSync(path.join(root, song.audio))], { type: 'audio/mpeg' }), song.id + '.mp3');
+  form.append('model_id', 'scribe_v1');
+  form.append('language_code', 'en');
+  const res = await fetch(`${API}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': KEY }, body: form });
+  if (!res.ok) throw new Error(`hear ${song.id}: ${res.status} ${(await res.text()).slice(0, 800)}`);
+  const json = await res.json();
+  console.log(`👂 ${song.id} as heard:\n${json.text}\n`);
+  console.log('   and as written:\n' + song.parts.flatMap((p) => p.sing || p.lines).join(' '));
+}
+
 function save() {
   const body = Object.keys(TIMES).sort().map((id) => {
     const t = TIMES[id];
@@ -119,6 +137,7 @@ let failed = 0;
 for (const song of SONGS) {
   const file = path.join(root, song.audio);
   try {
+    if (hearOnly) { if (song.id === hearOnly) await hear(song); continue; }
     if (alignOnly) { if (song.id === alignOnly) { await align(song); save(); } continue; }
     let dur = null;
     if (!fs.existsSync(file) || force === song.id) dur = await compose(song);

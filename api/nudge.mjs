@@ -19,7 +19,7 @@
 //
 // 3 words a day: separately from the scroll reminders, a phone with daily.on gets one
 // notification at each of daily.times (her local time, default 09:00, 14:00 and 19:00),
-// each with one of today's 3 words (js/daily-pick.js, the same words as the app's daily
+// each showing all of today's 3 words (js/daily-pick.js, the same words as the app's daily
 // quiz). The same cron tick sends them. One that's more than 2 hours late is skipped.
 // GET ?do=key -> { publicKey }
 //
@@ -165,16 +165,15 @@ function dailyDue(daily, date, clock) {
 async function sendDaily(env, key, rec, date, i) {
   const { words, pick } = loadContent();
   const today = pick(words, date), w = today[i] || today[0];
-  // Everything she needs is in the notification itself, so she learns the word without
-  // opening the app: the word and its Spanish in the title (shown even when collapsed),
-  // then how to say it, what it means and an example.
-  const title = `📅 ${i + 1}/3 · ${w.w} = ${w.es}`;
+  // All of today's words are in the notification itself, so she sees them without opening
+  // the app: the three words in the title (shown even when collapsed), then each one with its
+  // Spanish, how to say it and what it means. The example changes with each reminder.
+  const title = `📅 Today's words: ${today.map((v) => v.w).join(' · ')}`;
   const body = [
-    w.ipa ? `🔊 ${w.ipa}${w.pron ? ' · say ' + w.pron : ''}` : '',
-    `${w.def.replace(/[.!?]$/, '')}.`,
-    w.ex ? `“${w.ex}”` : ''
+    ...today.map((v, n) => `${n + 1}. ${v.w} = ${v.es}${v.pron ? ' (say ' + v.pron + ')' : ''}: ${v.def.replace(/[.!?]$/, '')}.`),
+    w.ex ? `💬 “${w.ex}”` : ''
   ].filter(Boolean).join('\n');
-  const payload = JSON.stringify({ title, body, url: './#/daily', tag: 'dale-daily-' + i });
+  const payload = JSON.stringify({ title, body, url: './#/daily', tag: 'dale-daily' });
   try {
     await webpush.sendNotification(rec.sub, payload, { TTL: 3600, urgency: 'normal' });
   } catch (e) {

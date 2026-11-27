@@ -130,8 +130,7 @@
       sl.appendChild(el('span', 'qtile-i', '🎵'));
       var st = el('span', 'everyday-link-text');
       st.appendChild(el('span', 'qtile-t', 'Songs'));
-      var sung = songs.filter(function (s) { return s.audio; }).length;
-      st.appendChild(el('span', 'qtile-s', (sung ? sung + ' sung salsa and bossa nova songs to learn new words, plus ' + (songs.length - sung) + ' more' : songs.length + ' calm, samba and salsa songs with C1 lyrics to sing along to')));
+      st.appendChild(el('span', 'qtile-s', songs.length + ' sung songs to learn new words, including a fast alphabet song'));
       sl.appendChild(st);
       sl.appendChild(el('span', 'everyday-link-go', '›'));
       main.appendChild(sl);

@@ -1,32 +1,23 @@
-// Songs: original C1 songs in three styles (calm, samba, salsa). #/songs lists them;
-// #/songs/<id> plays one with karaoke lyrics, a visualiser that dances to the music,
+// Songs: original songs, really sung (recordings made by tools/songs.mjs with ElevenLabs).
+// #/songs lists them; #/songs/<id> plays one with karaoke lyrics, a visualiser that reacts to the recording,
 // tap-a-word meanings, the key words and the grammar in it. The quiz is a game:
 // #/game/songs/<id> (js/games.js).
 (function () {
   var APP = window.APP, el = APP.el, btn = APP.btn, S = APP.state;
   var SONGS = APP.songs = window.SONGS || [];
   var STYLE = {
+    pop: { icon: '🔤', name: 'Fun and fast', blurb: 'Quick, catchy and easy to sing along to.' },
     salsa: { icon: '💃', name: 'Salsa', blurb: 'Clave, congas, piano and trumpets. Dance while you learn.' },
     bossa: { icon: '🎸', name: 'Bossa nova', blurb: 'Nylon guitar, soft drums and a gentle voice. Slow enough to catch every word.' },
     samba: { icon: '🥁', name: 'Samba', blurb: 'Drums, shakers and Carnaval energy.' },
     calm: { icon: '🌙', name: 'Calm', blurb: 'Slow and dreamy. Easy to follow, perfect for the evening.' }
   };
-  var INTRO = 2, PER_LINE = 2, OUTRO = 2; // in bars
-  var SUNG_INTRO = 8; // seconds before the singing starts in a sung song (tools/songs.mjs)
+  var SUNG_INTRO = 8; // seconds before the singing starts (tools/songs.mjs)
 
-  // every line in order, with the part it belongs to and where it starts and ends: in bars
-  // for the synthesised songs, in seconds for the sung ones (timed by tools/songs.mjs, or
-  // estimated from the section lengths the song was made with until it has been timed)
+  // every line in order, with the part it belongs to and where it starts and ends, in seconds
+  // (timed by tools/songs.mjs, or estimated from the section lengths the song was made with
+  // until it has been timed)
   function timeline(song) {
-    if (song.audio) return sungTimeline(song);
-    var out = [], bar = INTRO;
-    song.parts.forEach(function (p) {
-      p.lines.forEach(function (t, i) { out.push({ text: t, part: p.part, first: i === 0, bar: bar }); bar += PER_LINE; });
-    });
-    out.forEach(function (l) { l.end = l.bar + PER_LINE; });
-    return { lines: out, bars: bar + OUTRO };
-  }
-  function sungTimeline(song) {
     var T = (window.SONG_TIMES || {})[song.id], out = [], at = SUNG_INTRO, i = 0;
     song.parts.forEach(function (p) {
       p.lines.forEach(function (t, j) {
@@ -49,7 +40,7 @@
     APP.backBar(main, '#/', '');
     var head = el('section', 'page-head');
     head.appendChild(el('h1', '', 'Songs'));
-    head.appendChild(el('p', 'muted', 'Original songs for learning new words. The 🎤 ones are really sung; the others are played by the app, with C1 lyrics. Listen, sing along, tap a word to see what it means, then take the quiz.'));
+    head.appendChild(el('p', 'muted', 'Original songs, really sung, for learning new words. Listen, sing along, tap a word to see what it means, then take the quiz.'));
     main.appendChild(head);
     Object.keys(STYLE).forEach(function (k) {
       var list = SONGS.filter(function (s) { return s.style === k; });
@@ -64,7 +55,7 @@
         a.appendChild(el('span', 'song-card-i', s.emoji));
         var t = el('span', 'song-card-t');
         t.appendChild(el('span', 'song-card-n', s.title));
-        t.appendChild(el('span', 'song-card-by', (s.audio ? '🎤 Sung · ' + (s.level || 'B2') + ' · ' : s.by + ' · ') + s.words.length + ' words to learn'));
+        t.appendChild(el('span', 'song-card-by', s.level + ' · ' + s.words.length + ' words to learn'));
         a.appendChild(t);
         var n = heard()[s.id];
         a.appendChild(el('span', 'song-card-go', n ? '✓' : '▶'));
@@ -80,13 +71,13 @@
     if (!song) { APP.go('#/songs'); return; }
     var tl = timeline(song), lines = tl.lines;
     var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var voiceOn = APP.canSpeak && S.songVoice !== false && !song.audio, slow = false;
-    var events = [], cur = -2, raf = 0, alive = true;
+    var slow = false;
+    var cur = -2, raf = 0, alive = true;
 
     APP.backBar(main, '#/songs', STYLE[song.style].icon + ' ' + STYLE[song.style].name);
     var head = el('section', 'page-head song-head');
     head.appendChild(el('h1', '', song.emoji + ' ' + song.title));
-    head.appendChild(el('p', 'muted song-by', 'by ' + song.by + ' · ' + (song.level || 'C1') + (song.audio ? ' · 🎤 sung' : '')));
+    head.appendChild(el('p', 'muted song-by', 'by ' + song.by + ' · ' + song.level));
     head.appendChild(el('p', 'step-lead', song.intro));
     main.appendChild(head);
 
@@ -108,21 +99,12 @@
     restart.setAttribute('aria-label', 'Start again');
     var playB = btn('song-play', '▶', toggle);
     playB.setAttribute('aria-label', 'Play');
-    var voiceB = btn('song-btn song-tog', '🗣️ Voice', function () {
-      voiceOn = !voiceOn; S.songVoice = voiceOn; APP.save();
-      voiceB.classList.toggle('on', voiceOn); voiceB.setAttribute('aria-pressed', voiceOn);
-      p.setVolume(voiceOn ? 0.55 : 0.85);
-      if (!voiceOn) APP.stopSpeaking(); else if (p.isPlaying() && lines[cur]) APP.speak(lines[cur].text);
-    });
-    voiceB.classList.toggle('on', voiceOn); voiceB.setAttribute('aria-pressed', voiceOn);
-    voiceB.title = 'A voice reads each line as it comes';
-    if (!APP.canSpeak || song.audio) voiceB.hidden = true; // a sung song has its own singer
     var slowB = btn('song-btn song-tog', '🐢 Slower', function () {
       slow = !slow; slowB.classList.toggle('on', slow); slowB.setAttribute('aria-pressed', slow);
-      p.setTempo(song.audio ? (slow ? 0.85 : 1) : song.bpm * (slow ? 0.82 : 1));
+      p.setTempo(slow ? 0.85 : 1);
     });
     slowB.setAttribute('aria-pressed', 'false');
-    ctl.appendChild(restart); ctl.appendChild(playB); ctl.appendChild(voiceB); ctl.appendChild(slowB);
+    ctl.appendChild(restart); ctl.appendChild(playB); ctl.appendChild(slowB);
     main.appendChild(ctl);
     var seekBar = el('input', 'song-seek');
     seekBar.type = 'range'; seekBar.min = 0; seekBar.max = tl.bars; seekBar.step = 0.01; seekBar.value = 0;
@@ -173,9 +155,8 @@
 
     /* ----- playing ----- */
 
-    var p = (song.audio ? sungPlayer : APP.music.player)({
-      style: song.style, bpm: song.bpm, key: song.key, chords: song.chords, bars: tl.bars, src: song.audio,
-      onBeat: function (kind, t, n) { if (events.length < 200) events.push({ kind: kind, t: t, n: n }); },
+    var p = sungPlayer({
+      src: song.audio,
       onDuration: function (d) { seekBar.max = d; },
       onBlocked: function () { setPlaying(false); },
       onEnd: function () {
@@ -189,7 +170,6 @@
         APP.toast(first ? '🎵 Song finished! Now try the quiz.' : '🎵 Again! Your ear is getting sharper.');
       }
     });
-    p.setVolume(voiceOn ? 0.55 : 0.85);
 
     function setPlaying(on) {
       playB.textContent = on ? '⏸' : '▶';
@@ -198,21 +178,19 @@
     }
     function play() { p.play(); setPlaying(true); cur = -2; }
     function toggle() {
-      if (p.isPlaying()) { p.pause(); APP.stopSpeaking(); setPlaying(false); }
+      if (p.isPlaying()) { p.pause(); setPlaying(false); }
       else play();
     }
-    function seek(bar, dragging) {
-      APP.stopSpeaking();
-      events.length = 0;
+    function seek(sec, dragging) {
       cur = -2;
-      p.seek(bar);
-      if (dragging) seekBar.value = bar;
+      p.seek(sec);
+      if (dragging) seekBar.value = sec;
     }
     function lineAt(pos) {
       for (var i = lines.length - 1; i >= 0; i--) {
         if (pos < lines[i].bar) continue;
         // a sung line stays lit until the next one starts, unless there's a long gap (an instrumental)
-        var until = song.audio ? Math.min(lines[i + 1] ? lines[i + 1].bar : Infinity, lines[i].end + 2.5) : lines[i].end;
+        var until = Math.min(lines[i + 1] ? lines[i + 1].bar : Infinity, lines[i].end + 2.5);
         return pos < until ? i : -1;
       }
       return -1;
@@ -230,7 +208,6 @@
           nowPart.textContent = lines[i].part;
           nowLine.replaceChildren();
           glossLine(lines[i].text, song.words, nowLine);
-          if (voiceOn && p.isPlaying()) APP.speak(lines[i].text);
         } else {
           var before = pos < lines[0].bar, after = pos > lines[lines.length - 1].bar;
           nowPart.textContent = before ? 'Intro' : after ? 'Outro' : '♪';
@@ -266,8 +243,7 @@
       var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
       p.analyser.getByteFrequencyData(freq);
       var t = p.ctx.currentTime;
-      while (events.length && events[0].t <= t) beat(events.shift());
-      if (song.audio && p.isPlaying()) onsets(t);
+      if (p.isPlaying()) onsets(t);
       pulse *= Math.pow(0.02, dt); flash *= Math.pow(0.01, dt);
       spin += dt * (p.isPlaying() ? 0.6 : 0.08);
       DRAW[song.style](dt, ts / 1000);
@@ -277,14 +253,14 @@
       if (document.activeElement !== seekBar) seekBar.value = pos;
       raf = requestAnimationFrame(frame);
     }
-    // a sung song has no score to follow, so find the beat in the sound itself
+    // there's no score to follow, so find the beat in the sound itself
     var lowAvg = 0, lastHit = 0, hits = 0;
     function onsets(t) {
       var lo = energy(1, 6), mid = energy(20, 60);
       if (lo > lowAvg * 1.25 && lo > 0.3 && t - lastHit > 0.22) {
         lastHit = t; hits++;
         beat({ kind: 'kick', t: t, n: hits });
-        beat({ kind: song.style === 'salsa' ? (hits % 2 ? 'clave' : 'soft') : 'note', t: t, n: hits * 7 });
+        beat({ kind: song.style === 'salsa' || song.style === 'pop' ? (hits % 2 ? 'clave' : 'soft') : song.style === 'samba' ? 'hit' : 'note', t: t, n: hits * 7 });
       } else if (mid > 0.45 && Math.random() < 0.04) beat({ kind: 'note', t: t, n: Math.floor(Math.random() * 24) });
       lowAvg = lowAvg * 0.92 + lo * 0.08;
     }
@@ -295,7 +271,7 @@
       if (reduced) return;
       if ((song.style === 'calm' || song.style === 'bossa') && e.kind === 'note' && Math.random() < 0.5)
         parts.push({ x: W * (0.1 + ((e.n % 24) / 24) * 0.8), y: H * (0.35 + Math.random() * 0.4), r: 4, life: 1, kind: 'ripple' });
-      if (song.style === 'samba' && e.kind === 'hit')
+      if ((song.style === 'samba' && e.kind === 'hit') || (song.style === 'pop' && e.kind === 'clave'))
         for (var i = 0; i < 3; i++) parts.push({ x: Math.random() * W, y: -10, vx: (Math.random() - 0.5) * 40, vy: 60 + Math.random() * 90, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, c: SAMBA_C[Math.floor(Math.random() * SAMBA_C.length)], life: 1, kind: 'confetti' });
       if (song.style === 'salsa' && e.kind === 'clave')
         parts.push({ x: W * (0.15 + Math.random() * 0.7), y: H * (0.2 + Math.random() * 0.5), r: 6, life: 1, c: SALSA_C[Math.floor(Math.random() * SALSA_C.length)], kind: 'ring' });
@@ -415,6 +391,27 @@
         g.beginPath(); g.ellipse(q.x, H * 0.62 + (q.y % (H * 0.33)), q.r, q.r * 0.3, 0, 0, 7); g.stroke();
       });
     };
+    // fun and fast: the 26 letters bouncing on an equaliser, confetti on the beat
+    DRAW.pop = function (dt, time) {
+      bg('#4b1fa8', '#ff4f9a');
+      var bars = 26, bw = W / bars;
+      g.textAlign = 'center';
+      g.font = '700 ' + Math.max(8, Math.min(14, bw * 0.8)) + 'px system-ui, sans-serif';
+      for (var i = 0; i < bars; i++) {
+        var v = freq[1 + Math.floor(i * 2.6)] / 255, h = 6 + v * H * 0.5;
+        g.globalAlpha = 0.6; g.fillStyle = POP_C[i % POP_C.length];
+        g.fillRect(i * bw + 1, H - h, bw - 2, h); g.globalAlpha = 1;
+        g.fillStyle = '#ffffff';
+        g.fillText(String.fromCharCode(65 + i), i * bw + bw / 2, H - h - 4 - pulse * 6 * v);
+      }
+      parts.forEach(function (q) {
+        q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+        if (q.y > H + 10) q.life = 0;
+        g.save(); g.translate(q.x, q.y); g.rotate(q.rot);
+        g.fillStyle = q.c; g.fillRect(-4, -2.5, 8, 5); g.restore();
+      });
+    };
+    var POP_C = ['#ffd93d', '#3df0ff', '#7dff6b', '#ffffff', '#ffb13d'];
     raf = requestAnimationFrame(frame);
 
     function hide() { if (document.hidden && p.isPlaying()) toggle(); }
@@ -423,7 +420,6 @@
       alive = false;
       cancelAnimationFrame(raf);
       p.stop();
-      APP.stopSpeaking();
       window.removeEventListener('hashchange', bye);
       window.removeEventListener('resize', size);
       window.removeEventListener('wheel', onScroll);
@@ -432,8 +428,7 @@
     });
   }
 
-  // A sung song: the same controls as APP.music.player, playing the recording through an
-  // analyser so the visualiser still dances. Positions are in seconds, not bars.
+  // Plays the recording through an analyser so the visualiser can dance to it. Positions in seconds.
   function sungPlayer(o) {
     var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
     var a = new Audio(o.src);
@@ -453,7 +448,6 @@
       seek: function (sec) { try { a.currentTime = Math.max(0, sec); } catch (e) {} },
       position: function () { return a.currentTime || 0; },
       isPlaying: function () { return !a.paused && !a.ended; },
-      setVolume: function () {},
       setTempo: function (rate) { a.playbackRate = rate; }
     };
   }

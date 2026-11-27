@@ -192,33 +192,31 @@ if (fs.existsSync(songFile)) {
   var SG;
   try { SG = load(songFile).SONGS; } catch (e) { err('songs.js', 'does not run: ' + e.message); }
   if (SG) {
-    var QUAL = /^[A-G][#b]?(|m|7|maj7|m7|6|m6|9|m9|add9|sus4|7sus4|m7b5|dim)$/, ids = {}, allW = {}, allEs = {};
+    var ids = {}, allW = {}, allEs = {};
     SG.forEach(function (s, si) {
       var at = 'songs[' + (s.id || si) + ']';
       ['id', 'style', 'emoji', 'title', 'by', 'intro'].forEach(function (f) { if (!str(s[f])) err(at, 'needs ' + f); });
       if (ids[s.id]) err(at, 'duplicate id'); ids[s.id] = 1;
-      if (s.audio !== undefined) {
-        // a sung song: a recording made by tools/songs.mjs
-        if (['salsa', 'bossa'].indexOf(s.style) < 0) err(at, 'a sung song’s style must be salsa or bossa');
-        if (s.audio !== 'audio/songs/' + s.id + '.mp3') err(at, 'audio must be audio/songs/' + s.id + '.mp3');
-        else if (!fs.existsSync(path.join(root, s.audio))) err(at, s.audio + ' is missing: run node tools/songs.mjs');
-        if (!Array.isArray(s.sound) || s.sound.length < 4 || !s.sound.every(str)) err(at, 'needs sound: 4+ style strings for the music model');
-        if (!(s.lineSec >= 3 && s.lineSec <= 8)) err(at, 'lineSec should be 3-8 seconds');
-        if (!str(s.level)) err(at, 'needs level');
-      } else {
-        if (!str(s.key)) err(at, 'needs key');
-        if (['calm', 'samba', 'salsa'].indexOf(s.style) < 0) err(at, 'style must be calm, samba or salsa');
-        if (!(s.bpm >= 50 && s.bpm <= 140)) err(at, 'bpm should be 50-140');
-        if (!Array.isArray(s.chords) || !s.chords.length) err(at, 'needs chords');
-        else s.chords.forEach(function (c) { if (!QUAL.test(c)) err(at, 'unknown chord ' + c); });
-      }
+      // every song is a recording made by tools/songs.mjs
+      if (['pop', 'calm', 'samba', 'salsa', 'bossa'].indexOf(s.style) < 0) err(at, 'style must be pop, calm, samba, salsa or bossa');
+      if (s.audio !== 'audio/songs/' + s.id + '.mp3') err(at, 'audio must be audio/songs/' + s.id + '.mp3');
+      else if (!fs.existsSync(path.join(root, s.audio))) err(at, s.audio + ' is missing: run node tools/songs.mjs');
+      if (!Array.isArray(s.sound) || s.sound.length < 4 || !s.sound.every(str)) err(at, 'needs sound: 4+ style strings for the music model');
+      if (s.avoid !== undefined && (!Array.isArray(s.avoid) || !s.avoid.every(str))) err(at, 'avoid must be a list of strings');
+      if (!(s.lineSec >= 3 && s.lineSec <= 8)) err(at, 'lineSec should be 3-8 seconds');
+      if (!str(s.level)) err(at, 'needs level');
+      if (s.bpm || s.key || s.chords) err(at, 'bpm, key and chords are gone: the app no longer plays music itself');
+      (s.parts || []).forEach(function (p) {
+        if (p.style !== undefined && (!Array.isArray(p.style) || !p.style.every(str))) err(at, p.part + ': style must be a list of strings');
+        if (p.sing !== undefined && (!Array.isArray(p.sing) || !p.sing.every(str) || p.sing.length !== (p.lines || []).length)) err(at, p.part + ': sing needs one line for each line of lyrics');
+      });
       var lines = [];
       (s.parts || []).forEach(function (p, pi) {
         if (!str(p.part) || !Array.isArray(p.lines) || !p.lines.length || !p.lines.every(str)) err(at + '.parts[' + pi + ']', 'needs part and lines');
         else lines = lines.concat(p.lines);
       });
       if (lines.length < 12) err(at, 'needs 12+ lines');
-      (s.audio ? s.parts : []).forEach(function (p) { if (p.lines.length > 30 || p.lines.some(function (l) { return l.length > 200; })) err(at, p.part + ': the music model takes at most 30 lines of 200 characters per part'); });
+      (s.parts || []).forEach(function (p) { if (p.lines.length > 30 || p.lines.some(function (l) { return l.length > 200; })) err(at, p.part + ': the music model takes at most 30 lines of 200 characters per part'); });
       var T = SONG_TIMES[s.id];
       if (T && (!Array.isArray(T.lines) || T.lines.length !== lines.length)) err(at, 'data/song-times.js has ' + (T.lines || []).length + ' lines but the song has ' + lines.length + ': run node tools/songs.mjs --align ' + s.id);
       lines.forEach(function (l) { if (words(l) > 16) warn(at, 'long line (hard to sing or read in time): ' + l); });

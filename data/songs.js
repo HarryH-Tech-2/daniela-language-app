@@ -1,12 +1,90 @@
-// Songs: original lyrics full of C1 idioms and grammar, played over music the app
-// makes itself (js/music.js), so nothing to download and it works offline.
-// Format: see CONTENT.md ("Songs").
+// Songs: original lyrics, really sung. Each has a recording in audio/songs/<id>.mp3 made by
+// tools/songs.mjs with the ElevenLabs Music API from `sound` and the lyrics; the same tool
+// times each line for the karaoke (data/song-times.js). Format: see CONTENT.md ("Songs").
 window.SONGS = [
+
+  // ---------------------------------------------------------------- the alphabet
+  // Every letter name in British English. The rhymes in the verses pin down the letters
+  // Spanish speakers usually say wrongly (A/E/I, G/J, H, R, W, Y, Z), so the singer can't
+  // drift either: “E rhymes with me”, “Z is zed”.
+  {
+    id: 'alphabet', style: 'pop', emoji: '🔤', title: 'Zed at the End', by: 'The Spelling Bees',
+    level: 'All levels', audio: 'audio/songs/alphabet.mp3',
+    sound: ['upbeat bubblegum pop', 'fast, fun and bouncy', 'bright synths, handclaps and punchy drums', 'energetic female lead vocal with a clear British English accent', 'British letter names: Z is always sung zed, never zee', 'every letter name crisp and precise', 'clearly enunciated lyrics', 'catchy sing-along chorus with group shouts', '140 bpm'],
+    avoid: ['American accent', 'American letter names', 'slurred letters', 'children’s choir'],
+    lineSec: 3.6,
+    intro: 'A fast, fun song with all 26 letters, the British way. Listen for the ones Spanish speakers mix up: E sounds like “me”, I like “my”, G like “tree”, J like “stay”, and Z is “zed”.',
+    parts: [
+      { part: 'Verse 1', lines: [
+        'A, B, C, D, E, F, G!',
+        'H, I, J, K, L, M, N!',
+        'O, P, Q, R, S, T, U!',
+        'V, W, X, Y and Zed!'
+      ] },
+      { part: 'Chorus', lines: [
+        'Sing it fast and get it right,',
+        'Twenty-six letters, day and night,',
+        'Spell your name for all to hear,',
+        'Say each letter loud and clear!'
+      ] },
+      { part: 'Verse 2', lines: [
+        'A rhymes with day, and E rhymes with me,',
+        'I rhymes with my, so don’t mix up the three!',
+        'G rhymes with tree, but J rhymes with stay,',
+        'H is aitch, and K is like okay!'
+      ], sing: [ // what the singer is given: a lone letter is easy to mishear, its name isn't
+        'Ay rhymes with day, and ee rhymes with me,',
+        'Eye rhymes with my, so don’t mix up the three!',
+        'Gee rhymes with tree, but jay rhymes with stay,',
+        'Aitch is H, and kay is like okay!'
+      ] },
+      { part: 'Verse 3', lines: [
+        'O is like go, and R is like car,',
+        'U is like you, and that’s how we are!',
+        'W’s a long one: it’s double-u,',
+        'Y is like why, and Z is zed, too!'
+      ], sing: [ // sounds the same as the lines, but the singer can't read a letter wrong
+        'Oh is like go, and R is like car,',
+        'You is like you, and that’s how we are!',
+        'Double-u’s a long one: it’s double-u,',
+        'Why is like why, and zed is zed, too!'
+      ] },
+      { part: 'Chorus', lines: [
+        'Sing it fast and get it right,',
+        'Twenty-six letters, day and night,',
+        'Spell your name for all to hear,',
+        'Say each letter loud and clear!'
+      ] },
+      { part: 'Faster!', style: ['double-time energy', 'even faster and more excited', 'group shouts on every letter'], lines: [
+        'A, B, C, D, E, F, G!',
+        'H, I, J, K, L, M, N!',
+        'O, P, Q, R, S, T, U!',
+        'V, W, X, Y and Zed!'
+      ] }
+    ],
+    words: [
+      { w: 'rhyme with', in: 'rhymes with day', def: 'end with the same sound as another word: “day” rhymes with “play”', es: 'rimar con' },
+      { w: 'mix up', in: 'mix up', def: 'think one thing is another, or confuse two things', es: 'confundir' },
+      { w: 'get it right', in: 'get it right', def: 'do or say something correctly', es: 'hacerlo bien / acertar' },
+      { w: 'spell', in: 'Spell your name', def: 'say or write the letters of a word in the right order', es: 'deletrear' },
+      { w: 'loud and clear', in: 'loud and clear', def: 'easy to hear and understand', es: 'alto y claro' },
+      { w: 'aitch', in: 'aitch', def: 'the name of the letter H, said /eɪtʃ/ like “eight” + “ch”. No h sound at the start', es: 'la letra hache' },
+      { w: 'double-u', in: 'double-u', def: 'the name of the letter W, said /ˈdʌb.əl.juː/: literally “two u’s”', es: 'la letra doble ve' },
+      { w: 'zed', in: 'zed', def: 'the name of the letter Z in British English, said /zed/. Americans say “zee”', es: 'la letra zeta' }
+    ],
+    notes: [
+      { h: 'A, E and I: the big three', t: '“A rhymes with day, and E rhymes with me, I rhymes with my.” In English A is /eɪ/, E is /iː/ and I is /aɪ/. So the English E sounds like the Spanish “i”, and the English I sounds like “ai”. This is the mix-up that makes spelling an email address go wrong.' },
+      { h: 'G and J swap places', t: '“G rhymes with tree, but J rhymes with stay.” G is /dʒiː/ and J is /dʒeɪ/. Spanish speakers often swap them, because the Spanish “ge” sounds like the English J and “jota” starts like a G.' },
+      { h: 'H, R, W, Y and Z', t: 'H is “aitch” (no “hache”), R is just “ar” like “car” (no rolled r), W is “double-u”, Y is “why” (not “i griega”) and Z is “zed” in Britain. Try spelling your name and your email out loud with these.' }
+    ]
+  },
 
   // ---------------------------------------------------------------- calm
   {
     id: 'slow-tide', style: 'calm', emoji: '🌊', title: 'Slow Tide', by: 'Marea',
-    bpm: 68, key: 'D', chords: ['Dmaj7', 'Bm7', 'Gmaj7', 'A7sus4'],
+    level: 'C1', audio: 'audio/songs/slow-tide.mp3',
+    sound: ['gentle acoustic ballad', 'soft fingerpicked acoustic guitar', 'warm piano', 'airy pads like a calm sea', 'calm, tender female vocal singing in English', 'clearly enunciated lyrics', 'peaceful seaside morning mood', '70 bpm'],
+    lineSec: 5.8,
     intro: 'A gentle song about slowing down by the sea. Listen for inversion: “Rarely have I…”, “Not until… did I…”, “Had I known…”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -56,7 +134,9 @@ window.SONGS = [
 
   {
     id: 'letters', style: 'calm', emoji: '✉️', title: 'Letters I Never Sent', by: 'Paper Moons',
-    bpm: 72, key: 'A', chords: ['Am7', 'Fmaj7', 'Cmaj7', 'G6'],
+    level: 'C1', audio: 'audio/songs/letters.mp3',
+    sound: ['soft piano ballad', 'gentle string section', 'light brushed drums', 'wistful, heartfelt female vocal singing in English', 'clearly enunciated lyrics', 'tender and bittersweet', '72 bpm'],
+    lineSec: 5.8,
     intro: 'A soft ballad full of regret. Listen for “I wish I’d…”, a mixed conditional and “It’s high time I…”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -108,7 +188,9 @@ window.SONGS = [
   // ---------------------------------------------------------------- samba
   {
     id: 'paint-the-town', style: 'samba', emoji: '🎉', title: 'Paint the Town Red', by: 'Bloco Brisa',
-    bpm: 88, key: 'F', chords: ['F6', 'Dm7', 'Gm7', 'C7'],
+    level: 'C1', audio: 'audio/songs/paint-the-town.mp3',
+    sound: ['Brazilian samba', 'Carnaval batucada with surdo, tamborim, agogô and shakers', 'cavaquinho', 'bright brass stabs', 'joyful, energetic female lead vocal singing in English', 'clearly enunciated lyrics', 'street party mood', 'group backing vocals in the chorus', '100 bpm'],
+    lineSec: 4.8,
     intro: 'A Carnaval samba. You already know “soltarse el pelo”: in English it’s exactly the same! Listen for party idioms and “come what may”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -159,7 +241,9 @@ window.SONGS = [
 
   {
     id: 'market-morning', style: 'samba', emoji: '🥭', title: 'Market Morning', by: 'Os Vizinhos',
-    bpm: 86, key: 'C', chords: ['C6', 'Am7', 'Dm7', 'G7'],
+    level: 'C1', audio: 'audio/songs/market-morning.mp3',
+    sound: ['samba', 'acoustic cavaquinho and nylon-string guitar', 'pandeiro and light percussion', 'sunny, cheerful female vocal singing in English', 'clearly enunciated lyrics', 'happy, bustling morning market mood', '96 bpm'],
+    lineSec: 5.0,
     intro: 'A happy samba about a busy market at six in the morning. Lots of money and shopping idioms: “going for a song”, “a steal”, “swings and roundabouts”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -210,7 +294,9 @@ window.SONGS = [
   // ---------------------------------------------------------------- salsa
   {
     id: 'two-left-feet', style: 'salsa', emoji: '👠', title: 'Two Left Feet', by: 'La Orquesta del Malecón',
-    bpm: 90, key: 'G', chords: ['Gm', 'Cm', 'D7', 'Gm'],
+    level: 'C1', audio: 'audio/songs/two-left-feet.mp3',
+    sound: ['salsa', 'brass section with trumpets and trombones', 'piano montuno', 'congas, timbales and cowbell', 'clave rhythm', 'funny, playful female lead vocal singing in English', 'clearly enunciated lyrics', 'call-and-response backing vocals in the chorus', '98 bpm'],
+    lineSec: 4.8,
     intro: 'A funny salsa about learning to dance with someone who won’t give up on you. Listen for cleft sentences: “What I lack…”, “It’s you who…”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -261,7 +347,9 @@ window.SONGS = [
 
   {
     id: 'no-strings', style: 'salsa', emoji: '💔', title: 'No Strings Attached', by: 'La Orquesta del Malecón',
-    bpm: 92, key: 'D', chords: ['Dm', 'Gm', 'A7', 'Dm'],
+    level: 'C1', audio: 'audio/songs/no-strings.mp3',
+    sound: ['salsa romántica', 'smooth brass and lush strings', 'piano montuno', 'congas and bongos', 'clave rhythm', 'passionate, bittersweet female lead vocal singing in English', 'clearly enunciated lyrics', '94 bpm'],
+    lineSec: 4.8,
     intro: 'A salsa about someone who can’t make up their mind. Listen for “Should you change your mind…” and the formal linker “be that as it may”.',
     parts: [
       { part: 'Verse 1', lines: [
@@ -311,9 +399,7 @@ window.SONGS = [
     ]
   },
 
-  // ------------------------------------------------ sung (ElevenLabs recordings)
-  // These have a real recording in audio/songs/<id>.mp3, made by tools/songs.mjs from
-  // `sound` and the lyrics. The same tool times each line (data/song-times.js).
+  // ---------------------------------------------------------------- B2, built around new words
 
   {
     id: 'beyond-the-river', style: 'salsa', emoji: '🌅', title: 'Beyond the River', by: 'Conjunto Brisa',
